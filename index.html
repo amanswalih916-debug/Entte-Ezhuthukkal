@@ -151,14 +151,17 @@ async function loadApprovedPoems() {
   renderPoems();
 }
 
+
 function renderPoems() {
   const search = searchInput.value.trim().toLowerCase();
   const category = categoryFilter.value;
 
-  const filtered = approvedPoems.filter(p => {
-    const text = `${p.title} ${p.author} ${p.poem}`.toLowerCase();
-    return text.includes(search) && (!category || p.category === category);
-  });
+  const filtered = approvedPoems
+    .filter(p => {
+      const text = `${p.title} ${p.author} ${p.poem}`.toLowerCase();
+      return text.includes(search) && (!category || p.category === category);
+    })
+    .sort((a, b) => Number(b.is_featured) - Number(a.is_featured));
 
   if (!filtered.length) {
     grid.innerHTML = '<article class="card">ഇപ്പോൾ അംഗീകരിച്ച കവിതകളില്ല.</article>';
@@ -167,22 +170,60 @@ function renderPoems() {
 
   grid.innerHTML = filtered.map(p => `
     <article class="card">
+      ${p.is_featured ? '<p>⭐ Featured Poem</p>' : ''}
       <h3>${escapeHTML(p.title)}</h3>
       <p class="by">വിഭാഗം: ${escapeHTML(p.category || "ജീവിതം")}</p>
-      <details>
+      <details class="read-poem" data-id="${escapeHTML(p.id)}">
         <summary>കവിത വായിക്കുക</summary>
         <div class="poem">${escapeHTML(p.poem)}</div>
         <div class="by">രചയിതാവ്: ${escapeHTML(p.author)}</div>
       </details>
-      <button class="btn share-poem" data-id="${escapeHTML(p.id)}">WhatsApp Share</button>
+      <p class="by">
+        ❤️ <span class="like-count">${p.likes_count || 0}</span>
+        &nbsp; 👁️ <span class="view-count">${p.views_count || 0}</span>
+      </p>
+      <button type="button" class="btn like-poem" data-id="${escapeHTML(p.id)}">❤️ Like</button>
+      <button type="button" class="btn share-poem" data-id="${escapeHTML(p.id)}">WhatsApp Share</button>
     </article>
   `).join("");
+
+  grid.querySelectorAll(".like-poem").forEach(button => {
+    button.addEventListener("click", async () => {
+      const p = approvedPoems.find(x => x.id === button.dataset.id);
+      if (!p) return;
+      button.disabled = true;
+      const { error } = await db.rpc("increment_poem_like", { p_poem_id: p.id });
+      if (!error) {
+        p.likes_count = (p.likes_count || 0) + 1;
+        button.parentElement.querySelector(".like-count").textContent = p.likes_count;
+      } else {
+        alert("Like പരാജയപ്പെട്ടു: " + error.message);
+      }
+      button.disabled = false;
+    });
+  });
+
+  grid.querySelectorAll(".read-poem").forEach(details => {
+    details.addEventListener("toggle", async () => {
+      if (!details.open || details.dataset.counted === "yes") return;
+      details.dataset.counted = "yes";
+      const p = approvedPoems.find(x => x.id === details.dataset.id);
+      if (!p) return;
+      const { error } = await db.rpc("increment_poem_view", { p_poem_id: p.id });
+      if (!error) {
+        p.views_count = (p.views_count || 0) + 1;
+        details.parentElement.querySelector(".view-count").textContent = p.views_count;
+      } else {
+        details.dataset.counted = "no";
+        console.error(error);
+      }
+    });
+  });
 
   grid.querySelectorAll(".share-poem").forEach(button => {
     button.addEventListener("click", () => {
       const p = approvedPoems.find(x => x.id === button.dataset.id);
       if (!p) return;
-
       const message = `${p.title}\n\n${p.poem}\n\nരചയിതാവ്: ${p.author}\n\nഎന്റെ എഴുത്തുകൾ\n${location.href}`;
       window.open("https://wa.me/?text=" + encodeURIComponent(message), "_blank");
     });
