@@ -71,20 +71,52 @@ footer{border-top:1px solid #352817;text-align:center;padding:30px 10px;color:va
 </section>
 </main>
 <footer>© <span id="year"></span> എന്റെ എഴുത്തുകൾ · വാക്കുകൾക്ക് സ്നേഹത്തോടെ</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-document.getElementById('year').textContent=new Date().getFullYear();
-const form=document.getElementById('submissionForm');
-form.addEventListener('submit',async e=>{
- e.preventDefault();
- const status=document.getElementById('status');
- if(form.action.includes('YOUR_FORM_ID')){status.style.display='block';status.textContent='സമർപ്പണ ഫോം പ്രവർത്തിപ്പിക്കാൻ README-യിലെ Formspree setup പൂർത്തിയാക്കണം.';return;}
- const button=form.querySelector('button');button.disabled=true;button.textContent='അയക്കുന്നു...';
- try{
-  const response=await fetch(form.action,{method:'POST',body:new FormData(form),headers:{'Accept':'application/json'}});
-  if(response.ok){status.textContent='നന്ദി! നിങ്ങളുടെ കവിത പരിശോധനയ്ക്കായി ലഭിച്ചു.';form.reset();}
-  else{status.textContent='ഇപ്പോൾ അയക്കാൻ കഴിഞ്ഞില്ല. വീണ്ടും ശ്രമിക്കുക.';}
- }catch(err){status.textContent='നെറ്റ്‌വർക്ക് പ്രശ്നം. വീണ്ടും ശ്രമിക്കുക.';}
- status.style.display='block';button.disabled=false;button.textContent='കവിത സമർപ്പിക്കുക';
+const SUPABASE_URL = "https://yhlhkdjhncaruaadbqss.supabase.co";
+
+const SUPABASE_KEY = "sb_publishable_92hPPSWOl-V6eepty9pwMA_VqIooKSy";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+document.getElementById("year").textContent =
+  new Date().getFullYear();
+
+const form = document.getElementById("submissionForm");
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const button = form.querySelector("button[type='submit']");
+  const status = document.getElementById("status");
+
+  button.disabled = true;
+  status.style.display = "block";
+  status.textContent = "കവിത സമർപ്പിക്കുന്നു...";
+
+  const author = document.getElementById("author").value.trim();
+  const title = document.getElementById("title").value.trim();
+  const poem = document.getElementById("poem").value.trim();
+
+  const { error } = await db.from("poems").insert([
+    { author, title, poem }
+  ]);
+
+  if (error) {
+    status.textContent = "സമർപ്പണം പരാജയപ്പെട്ടു. വീണ്ടും ശ്രമിക്കുക.";
+    console.error(error);
+  } else {
+    status.textContent =
+      "നിങ്ങളുടെ കവിത വിജയകരമായി സമർപ്പിച്ചു. അംഗീകാരത്തിനായി കാത്തിരിക്കുക.";
+    form.reset();
+  }
+
+  button.disabled = false;
 });
 </script>
+
 </body></html>
