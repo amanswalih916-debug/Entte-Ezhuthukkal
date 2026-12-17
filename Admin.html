@@ -1,0 +1,151 @@
+
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin Dashboard | എന്റെ എഴുത്തുകൾ</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+body{margin:0;background:#090909;color:#f5d477;font-family:sans-serif;padding:20px}
+main{max-width:750px;margin:auto}
+h1{text-align:center}
+input,button{box-sizing:border-box;width:100%;padding:13px;margin:8px 0;border-radius:7px}
+input{background:#181818;color:white;border:1px solid #b99536}
+button{background:#d4af37;color:#111;font-weight:bold;border:0;cursor:pointer}
+.poem{background:#171717;border:1px solid #9b7928;padding:15px;margin:15px 0;border-radius:9px}
+.poem p{white-space:pre-wrap;color:#eee}
+.actions{display:flex;gap:10px}
+.actions button{flex:1}
+#dashboard{display:none}
+#message{color:#fff}
+</style>
+</head>
+<body>
+<main>
+<h1>എന്റെ എഴുത്തുകൾ</h1>
+<h2>Admin Login</h2>
+
+<section id="login">
+<input id="email" type="email" placeholder="Admin Email">
+<input id="password" type="password" placeholder="Password">
+<button onclick="login()">Login</button>
+</section>
+
+<p id="message"></p>
+
+<section id="dashboard">
+<h2>കവിതകൾ നിയന്ത്രിക്കുക</h2>
+<button onclick="loadPoems()">Refresh</button>
+<div id="poems"></div>
+<button onclick="logout()">Logout</button>
+</section>
+</main>
+
+<script>
+const SUPABASE_URL = "https://yhlhkdjhncaruaadbqss.supabase.co";
+const SUPABASE_KEY = "sb_publishable_92hPPSWOl-V6eepty9pwMA_VqIooKSy";
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const message = document.getElementById("message");
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",
+    '"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+async function login() {
+  message.textContent = "Login പരിശോധിക്കുന്നു...";
+  const {data, error} = await db.auth.signInWithPassword({
+    email: document.getElementById("email").value,
+    password: document.getElementById("password").value
+  });
+
+  if (error) {
+    message.textContent = "Login പരാജയപ്പെട്ടു: " + error.message;
+    return;
+  }
+
+  if (data.user.id !== "903fcde2-f425-495e-9df2-bb591f47bd87") {
+    await db.auth.signOut();
+    message.textContent = "Admin അനുമതിയില്ല.";
+    return;
+  }
+
+  document.getElementById("login").style.display = "none";
+  document.getElementById("dashboard").style.display = "block";
+  loadPoems();
+}
+
+async function loadPoems() {
+  message.textContent = "കവിതകൾ ലോഡ് ചെയ്യുന്നു...";
+  const {data, error} = await db
+    .from("poems")
+    .select("*")
+    .order("created_at", {ascending:false});
+
+  if (error) {
+    message.textContent = "Error: " + error.message;
+    return;
+  }
+
+  const container = document.getElementById("poems");
+  container.innerHTML = "";
+
+  if (!data.length) {
+    container.textContent = "കവിതകൾ ഒന്നും ലഭിച്ചിട്ടില്ല.";
+  }
+
+  data.forEach(poem => {
+    const item = document.createElement("div");
+    item.className = "poem";
+    item.innerHTML = `
+      <h3>${escapeHTML(poem.title)}</h3>
+      <p>എഴുതിയത്: ${escapeHTML(poem.author)}</p>
+      <p>${escapeHTML(poem.poem)}</p>
+      <p>Status: ${escapeHTML(poem.status)}</p>
+      <div class="actions">
+        <button data-action="approved">Approve</button>
+        <button data-action="rejected">Reject</button>
+      </div>
+    `;
+
+    item.querySelectorAll("button").forEach(button => {
+      button.addEventListener("click", () =>
+        updateStatus(poem.id, button.dataset.action)
+      );
+    });
+
+    container.appendChild(item);
+  });
+
+  message.textContent = "കവിതകൾ ലഭിച്ചു.";
+}
+
+async function updateStatus(id, status) {
+  const {error} = await db
+    .from("poems")
+    .update({status})
+    .eq("id", id);
+
+  if (error) {
+    message.textContent = "മാറ്റം പരാജയപ്പെട്ടു: " + error.message;
+    return;
+  }
+
+  message.textContent = "Status മാറ്റി: " + status;
+  loadPoems();
+}
+
+async function logout() {
+  await db.auth.signOut();
+  document.getElementById("dashboard").style.display = "none";
+  document.getElementById("login").style.display = "block";
+  message.textContent = "Logout ചെയ്തു.";
+}
+</script>
+</body>
+</html>
