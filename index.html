@@ -57,6 +57,24 @@ select {
 </section>
 <section id="poems">
 <h2 class="heading">കവിതകളുടെ ലോകം</h2><p class="sub">തിരഞ്ഞെടുത്ത മലയാളം കവിതകൾ</p>
+  
+<div class="card" style="margin-bottom:20px">
+  <input
+    type="search"
+    id="poemSearch"
+    placeholder="🔍 കവിതകൾ തിരയുക..."
+  >
+
+  <label for="categoryFilter">വിഭാഗം തിരഞ്ഞെടുക്കുക</label>
+  <select id="categoryFilter">
+    <option value="">എല്ലാ കവിതകളും</option>
+    <option value="പ്രണയം">പ്രണയം ❤️</option>
+    <option value="വിരഹം">വിരഹം 💔</option>
+    <option value="ജീവിതം">ജീവിതം 🌙</option>
+    <option value="സൗഹൃദം">സൗഹൃദം 🌹</option>
+  </select>
+</div>
+
 <div class="grid" id="poemGrid">
 <article class="card"><h3>ആദ്യവരി</h3><div class="poem">ഇവിടെ നിങ്ങളുടെ ആദ്യ കവിത വിരിയട്ടെ...
 ഒരു വരിയിൽ തുടങ്ങുന്ന യാത്ര,
@@ -118,36 +136,77 @@ function escapeHTML(value) {
 }
 
 async function loadApprovedPoems() {
-  grid.innerHTML =
-    '<article class="card">കവിതകൾ ലോഡ് ചെയ്യുന്നു...</article>';
+  
+const searchInput = document.getElementById("poemSearch");
+const categoryFilter = document.getElementById("categoryFilter");
+
+let approvedPoems = [];
+
+async function loadApprovedPoems() {
+  grid.innerHTML = '<article class="card">കവിതകൾ ലോഡ് ചെയ്യുന്നു...</article>';
 
   const { data, error } = await db
     .from("poems")
-    .select("id, author, title, poem, created_at")
+    .select("id, author, title, poem, category, created_at")
     .eq("status", "approved")
     .order("created_at", { ascending: false });
 
   if (error) {
-    grid.innerHTML =
-      '<article class="card">കവിതകൾ ഇപ്പോൾ ലഭ്യമല്ല. പിന്നീട് വീണ്ടും ശ്രമിക്കുക.</article>';
+    grid.innerHTML = '<article class="card">കവിതകൾ ലഭ്യമല്ല.</article>';
     console.error(error);
     return;
   }
 
-  if (!data || data.length === 0) {
-    grid.innerHTML =
-      '<article class="card">ഇപ്പോൾ പ്രസിദ്ധീകരിച്ച കവിതകളില്ല. പുതിയ കവിതകൾക്കായി കാത്തിരിക്കൂ. ✨</article>';
+  approvedPoems = data || [];
+  renderPoems();
+}
+
+function renderPoems() {
+  const search = searchInput.value.trim().toLowerCase();
+  const category = categoryFilter.value;
+
+  const filtered = approvedPoems.filter(p => {
+    const text = `${p.title} ${p.author} ${p.poem}`.toLowerCase();
+    return text.includes(search) &&
+      (!category || p.category === category);
+  });
+
+  if (!filtered.length) {
+    grid.innerHTML = '<article class="card">കവിതകൾ കണ്ടെത്താനായില്ല.</article>';
     return;
   }
 
-  grid.innerHTML = data.map(item => `
+  grid.innerHTML = filtered.map(p => `
     <article class="card">
-      <h3>${escapeHTML(item.title)}</h3>
-      <div class="poem">${escapeHTML(item.poem)}</div>
-      <div class="by">രചയിതാവ്: ${escapeHTML(item.author)}</div>
+      <h3>${escapeHTML(p.title)}</h3>
+      <p class="by">വിഭാഗം: ${escapeHTML(p.category || "ജീവിതം")}</p>
+      <details>
+        <summary style="color:var(--gold);cursor:pointer">കവിത വായിക്കുക</summary>
+        <div class="poem">${escapeHTML(p.poem)}</div>
+        <div class="by">രചയിതാവ്: ${escapeHTML(p.author)}</div>
+      </details>
+      <button class="btn share-poem" data-id="${escapeHTML(p.id)}"
+        style="margin-top:15px">WhatsApp Share</button>
     </article>
   `).join("");
+
+  grid.querySelectorAll(".share-poem").forEach(button => {
+    button.addEventListener("click", () => {
+      const p = approvedPoems.find(x => x.id === button.dataset.id);
+      if (!p) return;
+
+      const message = `${p.title}\n\n${p.poem}\n\nരചയിതാവ്: ${p.author}\n\nഎന്റെ എഴുത്തുകൾ\n${location.href}`;
+      window.open(
+        "https://wa.me/?text=" + encodeURIComponent(message),
+        "_blank"
+      );
+    });
+  });
 }
+
+searchInput.addEventListener("input", renderPoems);
+categoryFilter.addEventListener("change", renderPoems);
+
 
 loadApprovedPoems();
 
