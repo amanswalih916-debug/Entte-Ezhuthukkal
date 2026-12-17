@@ -150,13 +150,12 @@ async function loadApprovedPoems() {
     .select("id, author, title, poem, category, created_at")
     .eq("status", "approved")
     .order("created_at", { ascending: false });
-
-  if (error) {
-    grid.innerHTML = '<article class="card">കവിതകൾ ലഭ്യമല്ല.</article>';
-    console.error(error);
-    return;
-  }
-
+if (error) {
+  grid.innerHTML = "Error: " + error.message;
+  console.error(error);
+  return;
+}
+  
   approvedPoems = data || [];
   renderPoems();
 }
