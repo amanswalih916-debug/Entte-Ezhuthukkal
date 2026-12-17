@@ -24,6 +24,16 @@ section{padding:42px 0}.heading{text-align:center;color:var(--pale);font-size:2r
 .note{font-size:.9rem;color:var(--muted)}.status{display:none;padding:12px;border-radius:10px;margin-top:14px;background:#332818;color:#f2dca8}
 footer{border-top:1px solid #352817;text-align:center;padding:30px 10px;color:var(--muted);margin-top:35px}
 @media(max-width:600px){nav{padding:12px 0;align-items:flex-start;flex-direction:column}.links{gap:13px}.hero{padding:58px 8px}.categories{grid-template-columns:repeat(2,1fr)}}
+  
+select {
+  width:100%;
+  padding:13px;
+  border-radius:10px;
+  border:1px solid #5b482b;
+  background:#0b0b0b;
+  color:#fff;
+  font:1rem Manjari,sans-serif;
+}
 </style>
 </head>
 <body>
@@ -61,6 +71,14 @@ footer{border-top:1px solid #352817;text-align:center;padding:30px 10px;color:va
 <form id="submissionForm" action="https://formspree.io/f/mpprlvdb" method="POST">
 <label for="author">നിങ്ങളുടെ പേര്</label><input id="author" name="author" maxlength="60" required placeholder="പേര് എഴുതുക">
 <label for="title">കവിതയുടെ പേര്</label><input id="title" name="title" maxlength="100" required placeholder="കവിതയുടെ തലക്കെട്ട്">
+  
+<label for="category">കവിതയുടെ വിഭാഗം</label>
+<select id="category" name="category" required>
+  <option value="പ്രണയം">പ്രണയം ❤️</option>
+  <option value="വിരഹം">വിരഹം 💔</option>
+  <option value="ജീവിതം">ജീവിതം 🌙</option>
+  <option value="സൗഹൃദം">സൗഹൃദം 🌹</option>
+</select>
 <label for="poem">നിങ്ങളുടെ കവിത</label><textarea id="poem" name="poem" maxlength="5000" required placeholder="ഹൃദയത്തിൽ നിന്നുള്ള വരികൾ ഇവിടെ എഴുതൂ..."></textarea>
 <input type="hidden" name="_subject" value="പുതിയ കവിത - എന്റെ എഴുത്തുകൾ">
 <p class="note">കവിതകൾ ഉടൻ വെബ്സൈറ്റിൽ പ്രത്യക്ഷപ്പെടില്ല. അഡ്മിൻ പരിശോധിച്ച് അംഗീകരിച്ചാൽ മാത്രമേ പ്രസിദ്ധീകരിക്കൂ.</p>
@@ -145,13 +163,16 @@ form.addEventListener("submit", async (e) => {
   status.style.display = "block";
   status.textContent = "കവിത സമർപ്പിക്കുന്നു...";
 
-  const author = document.getElementById("author").value.trim();
-  const title = document.getElementById("title").value.trim();
-  const poem = document.getElementById("poem").value.trim();
+  
+const author = document.getElementById("author").value.trim();
+const title = document.getElementById("title").value.trim();
+const poem = document.getElementById("poem").value.trim();
+const category = document.getElementById("category").value;
 
-  const { error } = await db.from("poems").insert([
-    { author, title, poem }
-  ]);
+const { error } = await db.from("poems").insert([
+  { author, title, poem, category }
+]);
+
 
   if (error) {
     status.textContent = "സമർപ്പണം പരാജയപ്പെട്ടു. വീണ്ടും ശ്രമിക്കുക.";
