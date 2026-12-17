@@ -73,9 +73,10 @@ footer{border-top:1px solid #352817;text-align:center;padding:30px 10px;color:va
 <footer>© <span id="year"></span> എന്റെ എഴുത്തുകൾ · വാക്കുകൾക്ക് സ്നേഹത്തോടെ</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL = "https://yhlhkdjhncaruaadbqss.supabase.co";
-
 const SUPABASE_KEY = "sb_publishable_92hPPSWOl-V6eepty9pwMA_VqIooKSy";
 
 const db = window.supabase.createClient(
@@ -85,6 +86,52 @@ const db = window.supabase.createClient(
 
 document.getElementById("year").textContent =
   new Date().getFullYear();
+
+const grid = document.getElementById("poemGrid");
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[c]));
+}
+
+async function loadApprovedPoems() {
+  grid.innerHTML =
+    '<article class="card">കവിതകൾ ലോഡ് ചെയ്യുന്നു...</article>';
+
+  const { data, error } = await db
+    .from("poems")
+    .select("id, author, title, poem, created_at")
+    .eq("status", "approved")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    grid.innerHTML =
+      '<article class="card">കവിതകൾ ഇപ്പോൾ ലഭ്യമല്ല. പിന്നീട് വീണ്ടും ശ്രമിക്കുക.</article>';
+    console.error(error);
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    grid.innerHTML =
+      '<article class="card">ഇപ്പോൾ പ്രസിദ്ധീകരിച്ച കവിതകളില്ല. പുതിയ കവിതകൾക്കായി കാത്തിരിക്കൂ. ✨</article>';
+    return;
+  }
+
+  grid.innerHTML = data.map(item => `
+    <article class="card">
+      <h3>${escapeHTML(item.title)}</h3>
+      <div class="poem">${escapeHTML(item.poem)}</div>
+      <div class="by">രചയിതാവ്: ${escapeHTML(item.author)}</div>
+    </article>
+  `).join("");
+}
+
+loadApprovedPoems();
 
 const form = document.getElementById("submissionForm");
 
@@ -111,12 +158,13 @@ form.addEventListener("submit", async (e) => {
     console.error(error);
   } else {
     status.textContent =
-      "നിങ്ങളുടെ കവിത വിജയകരമായി സമർപ്പിച്ചു. അംഗീകാരത്തിനായി കാത്തിരിക്കുക.";
+      "കവിത വിജയകരമായി സമർപ്പിച്ചു. അംഗീകാരത്തിനായി കാത്തിരിക്കുക.";
     form.reset();
   }
 
   button.disabled = false;
 });
 </script>
+</body>
+</html>
 
-</body></html>
