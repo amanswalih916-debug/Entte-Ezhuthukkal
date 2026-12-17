@@ -244,6 +244,82 @@ const { error } = await db.from("poems").insert([
 
   button.disabled = false;
 });
+  const grid = document.getElementById("poemGrid");
+const searchInput = document.getElementById("poemSearch");
+const categoryFilter = document.getElementById("categoryFilter");
+
+function escapeHTML(value) {
+  return String(value || "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[char]));
+}
+
+let approvedPoems = [];
+
+async function loadApprovedPoems() {
+  grid.innerHTML = "കവിതകൾ ലോഡ് ചെയ്യുന്നു...";
+
+  const { data, error } = await db
+    .from("poems")
+    .select("id, author, title, poem, category")
+    .eq("status", "approved")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    grid.innerHTML = "കവിതകൾ ലഭ്യമല്ല.";
+    console.error(error);
+    return;
+  }
+
+  approvedPoems = data || [];
+  renderPoems();
+}
+
+function renderPoems() {
+  const search = searchInput.value.trim().toLowerCase();
+  const category = categoryFilter.value;
+
+  const filtered = approvedPoems.filter(p =>
+    `${p.title} ${p.author} ${p.poem}`.toLowerCase().includes(search) &&
+    (!category || p.category === category)
+  );
+
+  if (!filtered.length) {
+    grid.innerHTML = "കവിതകൾ കണ്ടെത്താനായില്ല.";
+    return;
+  }
+
+  grid.innerHTML = filtered.map(p => `
+    <article class="card">
+      <h3>${escapeHTML(p.title)}</h3>
+      <p>വിഭാഗം: ${escapeHTML(p.category)}</p>
+      <details>
+        <summary>കവിത വായിക്കുക</summary>
+        <div class="poem">${escapeHTML(p.poem)}</div>
+        <p>രചയിതാവ്: ${escapeHTML(p.author)}</p>
+      </details>
+      <button class="btn share-poem" data-id="${escapeHTML(p.id)}">
+        WhatsApp Share
+      </button>
+    </article>
+  `).join("");
+
+  grid.querySelectorAll(".share-poem").forEach(button => {
+    button.addEventListener("click", () => {
+      const p = approvedPoems.find(x => x.id === button.dataset.id);
+      const message = `${p.title}\n\n${p.poem}\n\nരചയിതാവ്: ${p.author}\nഎന്റെ എഴുത്തുകൾ`;
+      window.open("https://wa.me/?text=" + encodeURIComponent(message), "_blank");
+    });
+  });
+}
+
+searchInput.addEventListener("input", renderPoems);
+categoryFilter.addEventListener("change", renderPoems);
+loadApprovedPoems();
 </script>
 </body>
 </html>
