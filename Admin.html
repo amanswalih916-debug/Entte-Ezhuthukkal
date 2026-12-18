@@ -115,7 +115,11 @@ async function loadPoems() {
 
     item.querySelectorAll("button").forEach(button => {
       button.addEventListener("click", () =>
-        updateStatus(poem.id, button.dataset.action)
+        if (button.dataset.action === "featured") {
+  updateFeatured(poem.id, poem.is_featured);
+} else {
+  updateStatus(poem.id, button.dataset.action);
+      }
       );
     });
 
@@ -139,6 +143,20 @@ async function updateStatus(id, status) {
   message.textContent = "Status മാറ്റി: " + status;
   loadPoems();
 }
+  async function updateFeatured(id, currentValue) {
+  const { error } = await db
+    .from("poems")
+    .update({ is_featured: !currentValue })
+    .eq("id", id);
+
+  if (error) {
+    message.textContent = "Error: " + error.message;
+    return;
+  }
+
+  message.textContent = "Featured മാറ്റം വിജയിച്ചു!";
+  loadPoems();
+  }
 
 async function logout() {
   await db.auth.signOut();
